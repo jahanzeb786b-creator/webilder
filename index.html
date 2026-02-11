@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI Website Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* Custom Scrollbar for dark theme */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        /* Mobile Viewport Fix */
+        body {
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background-color: #0f172a; /* Slate 900 */
+            color: #e2e8f0; /* Slate 200 */
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Utility: Hide scrollbar but keep functionality */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Loader Animation */
+        .loader {
+            border: 3px solid rgba(255,255,255,0.1);
+            border-left-color: #3b82f6;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div id="app-container" class="flex flex-1 w-full h-full overflow-hidden">
+
+        <aside class="w-64 bg-slate-900 border-r border-slate-700 flex flex-col flex-shrink-0 hidden md:flex">
+            <div class="p-4 border-b border-slate-700">
+                <button id="btn-new-project" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2 px-4 rounded transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-plus"></i> New Project
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-2 space-y-2" id="project-list">
+                </div>
+
+            <div class="p-4 border-t border-slate-700 mt-auto">
+                <button id="btn-open-settings" class="w-full text-slate-400 hover:text-white flex items-center gap-3 p-2 rounded hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-cog"></i> Settings
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col bg-slate-800 min-w-0 relative">
+            
+            <header class="h-14 bg-slate-900 border-b border-slate-700 flex items-center justify-between px-4 flex-shrink-0">
+                <div class="flex gap-2">
+                    <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                    <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                    <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                </div>
+
+                <div class="bg-slate-800 rounded-lg p-1 flex border border-slate-700">
+                    <button id="tab-preview" class="px-4 py-1 text-sm rounded-md bg-slate-600 text-white font-medium transition">Preview</button>
+                    <button id="tab-code" class="px-4 py-1 text-sm rounded-md text-slate-400 hover:text-white transition">Code</button>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <button id="btn-download" class="text-slate-400 hover:text-blue-400 transition" title="Download index.html">
+                        <i class="fa-solid fa-download"></i>
+                    </button>
+                    <button id="btn-mobile-menu" class="md:hidden text-slate-400">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                </div>
+            </header>
+
+            <div class="flex-1 relative overflow-hidden bg-white">
+                
+                <iframe id="preview-frame" class="w-full h-full border-none block bg-white" sandbox="allow-scripts allow-modals allow-forms allow-same-origin"></iframe>
+                
+                <div id="code-view" class="absolute inset-0 bg-slate-900 text-green-400 p-4 font-mono text-sm overflow-auto hidden">
+                    <pre><code id="code-content">&lt;!-- Code will appear here --&gt;</code></pre>
+                </div>
+
+                <div id="loading-overlay" class="absolute inset-0 bg-black/50 flex items-center justify-center hidden z-50">
+                    <div class="bg-slate-800 p-6 rounded-lg shadow-xl flex flex-col items-center">
+                        <div class="loader mb-3"></div>
+                        <span class="text-slate-200 text-sm">Generating...</span>
+                    </div>
+                </div>
+            </div>
+
+            <footer class="p-4 bg-slate-900 border-t border-slate-700 flex-shrink-0">
+                <div class="relative flex items-end gap-2 max-w-4xl mx-auto w-full">
+                    <textarea id="user-input" rows="1" class="w-full bg-slate-800 text-white border border-slate-600 rounded-lg px-4 py-3 focus:outline-none focus:border-blue-500 resize-none overflow-hidden" placeholder="Describe the website you want to build..."></textarea>
+                    <button id="btn-send" class="bg-blue-600 hover:bg-blue-500 text-white p-3 rounded-lg flex-shrink-0 transition">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <div id="settings-modal" class="fixed inset-0 bg-black/70 hidden flex items-center justify-center z-[100] px-4">
+        <div class="bg-slate-800 w-full max-w-md rounded-xl border border-slate-700 shadow-2xl overflow-hidden">
+            <div class="p-4 border-b border-slate-700 flex justify-between items-center bg-slate-900">
+                <h3 class="font-semibold text-white">Settings</h3>
+                <button id="btn-close-settings" class="text-slate-400 hover:text-white"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1 uppercase tracking-wider">API URL</label>
+                    <input type="text" id="setting-url" class="w-full bg-slate-900 border border-slate-600 rounded p-2 text-sm text-slate-300 focus:border-blue-500 outline-none" value="https://openrouter.ai/api/v1/chat/completions">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1 uppercase tracking-wider">API Key</label>
+                    <input type="password" id="setting-key" class="w-full bg-slate-900 border border-slate-600 rounded p-2 text-sm text-slate-300 focus:border-blue-500 outline-none" placeholder="sk-or-...">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1 uppercase tracking-wider">Model ID</label>
+                    <input type="text" id="setting-model" class="w-full bg-slate-900 border border-slate-600 rounded p-2 text-sm text-slate-300 focus:border-blue-500 outline-none" value="deepseek/deepseek-r1:free">
+                </div>
+            </div>
+            <div class="p-4 border-t border-slate-700 bg-slate-900 text-right">
+                <button id="btn-save-settings" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded text-sm font-medium transition">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * SYSTEM CONSTANTS & CONFIG
+         */
+        const SYSTEM_PROMPT = `You are an expert web developer. 
+        Your task is to generate the complete HTML, CSS, and JavaScript for a website based on the user's request. 
+        RULES:
+        1. Output ONLY the raw HTML code. 
+        2. Do not wrap the code in markdown blocks (no \`\`\`html). 
+        3. Do not add conversational text or explanations. 
+        4. Include all CSS (in <style>) and JS (in <script>) within the single HTML file.
+        5. Ensure the code is responsive and modern.`;
+
+        const DEFAULT_API_URL = "https://openrouter.ai/api/v1/chat/completions";
+        const DEFAULT_MODEL = "deepseek/deepseek-r1:free";
+
+        // State
+        let projects = JSON.parse(localStorage.getItem('ai_builder_projects')) || [];
+        let currentProjectId = null;
+        let currentCode = "";
+        let settings = JSON.parse(localStorage.getItem('ai_builder_settings')) || {
+            apiUrl: DEFAULT_API_URL,
+            apiKey: "",
+            model: DEFAULT_MODEL
+        };
+
+        /**
+         * DOM ELEMENTS
+         */
+        // Inputs
+        const textarea = document.getElementById('user-input');
+        const sendBtn = document.getElementById('btn-send');
+        
+        // Modal
+        const settingsModal = document.getElementById('settings-modal');
+        const settingUrlInput = document.getElementById('setting-url');
+        const settingKeyInput = document.getElementById('setting-key');
+        const settingModelInput = document.getElementById('setting-model');
+        const btnOpenSettings = document.getElementById('btn-open-settings');
+        const btnCloseSettings = document.getElementById('btn-close-settings');
+        const btnSaveSettings = document.getElementById('btn-save-settings');
+
+        // Sidebar
+        const projectListEl = document.getElementById('project-list');
+        const btnNewProject = document.getElementById('btn-new-project');
+        const sidebar = document.querySelector('aside');
+        const btnMobileMenu = document.getElementById('btn-mobile-menu');
+
+        // Main View
+        const previewFrame = document.getElementById('preview-frame');
+        const codeView = document.getElementById('code-view');
+        const codeContent = document.getElementById('code-content');
+        const tabPreview = document.getElementById('tab-preview');
+        const tabCode = document.getElementById('tab-code');
+        const btnDownload = document.getElementById('btn-download');
+        const loadingOverlay = document.getElementById('loading-overlay');
+
+        /**
+         * INITIALIZATION
+         */
+        function init() {
+            renderProjectList();
+            
+            // Auto-load last project or create new
+            if (projects.length > 0) {
+                loadProject(projects[0].id);
+            } else {
+                createNewProject();
+            }
+
+            // Init Settings fields
+            settingUrlInput.value = settings.apiUrl;
+            settingKeyInput.value = settings.apiKey;
+            settingModelInput.value = settings.model;
+
+            // Auto-resize textarea
+            textarea.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = (this.scrollHeight) + 'px';
+                if(this.value === '') this.style.height = 'auto';
+            });
+        }
+
+        /**
+         * PROJECT MANAGEMENT
+         */
+        function createNewProject() {
+            const id = Date.now().toString();
+            const newProject = {
+                id: id,
+                name: `Project ${projects.length + 1}`,
+                code: "",
+                history: []
+            };
+            projects.unshift(newProject);
+            saveProjects();
+            loadProject(id);
+        }
+
+        function loadProject(id) {
+            currentProjectId = id;
+            const project = projects.find(p => p.id === id);
+            if (!project) return;
+
+            currentCode = project.code;
+            updatePreview(currentCode);
+            renderProjectList();
+        }
+
+        function saveProjects() {
+            localStorage.setItem('ai_builder_projects', JSON.stringify(projects));
+            renderProjectList();
+        }
+
+        function renderProjectList() {
+            projectListEl.innerHTML = '';
+            projects.forEach(p => {
+                const div = document.createElement('div');
+                div.className = `p-3 rounded cursor-pointer truncate text-sm transition ${p.id === currentProjectId ? 'bg-blue-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}`;
+                div.textContent = p.name;
+                div.onclick = () => loadProject(p.id);
+                projectListEl.appendChild(div);
+            });
+        }
+
+        function updateCurrentProjectCode(code) {
+            const project = projects.find(p => p.id === currentProjectId);
+            if (project) {
+                project.code = code;
+                currentCode = code;
+                saveProjects();
+                updatePreview(code);
+            }
+        }
+
+        /**
+         * UI LOGIC (Tabs, Views, Mobile)
+         */
+        function updatePreview(html) {
+            // Update Code View
+            codeContent.textContent = html;
+            
+            // Update Iframe
+            const doc = previewFrame.contentWindow.document;
+            doc.open();
+            doc.write(html);
+            doc.close();
+        }
+
+        tabPreview.addEventListener('click', () => {
+            previewFrame.classList.remove('hidden');
+            codeView.classList.add('hidden');
+            tabPreview.classList.replace('text-slate-400', 'bg-slate-600');
+            tabPreview.classList.add('text-white');
+            tabCode.classList.remove('bg-slate-600', 'text-white');
+            tabCode.classList.add('text-slate-400');
+        });
+
+        tabCode.addEventListener('click', () => {
+            previewFrame.classList.add('hidden');
+            codeView.classList.remove('hidden');
+            tabCode.classList.replace('text-slate-400', 'bg-slate-600');
+            tabCode.classList.add('text-white');
+            tabPreview.classList.remove('bg-slate-600', 'text-white');
+            tabPreview.classList.add('text-slate-400');
+        });
+
+        btnMobileMenu.addEventListener('click', () => {
+            sidebar.classList.toggle('hidden');
+            sidebar.classList.toggle('absolute');
+            sidebar.classList.toggle('z-50');
+            sidebar.classList.toggle('h-full');
+        });
+
+        btnDownload.addEventListener('click', () => {
+            const blob = new Blob([currentCode], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'index.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        });
+
+        /**
+         * SETTINGS LOGIC
+         */
+        btnOpenSettings.onclick = () => settingsModal.classList.remove('hidden');
+        btnCloseSettings.onclick = () => settingsModal.classList.add('hidden');
+        
+        btnSaveSettings.onclick = () => {
+            settings.apiUrl = settingUrlInput.value.trim();
+            settings.apiKey = settingKeyInput.value.trim();
+            settings.model = settingModelInput.value.trim();
+            localStorage.setItem('ai_builder_settings', JSON.stringify(settings));
+            settingsModal.classList.add('hidden');
+            alert('Settings Saved');
+        };
+
+        /**
+         * API & GENERATION LOGIC (CRITICAL SECTION)
+         */
+        async function handleSend() {
+            const prompt = textarea.value.trim();
+            if (!prompt) return;
+            if (!settings.apiKey) {
+                alert("Please set your API Key in Settings first.");
+                settingsModal.classList.remove('hidden');
+                return;
+            }
+
+            // UI updates
+            loadingOverlay.classList.remove('hidden');
+            sendBtn.disabled = true;
+            textarea.value = '';
+
+            try {
+                // Construct Messages
+                const messages = [
+                    { role: "system", content: SYSTEM_PROMPT },
+                    // Context injection (optional: include previous code if iterating)
+                    // For simplicity, we send just the prompt or a history if strictly needed.
+                    // This is a "Builder", so we treat the current code as context if it exists and isn't empty default.
+                    ...(currentCode && currentCode.length > 50 ? [{ role: "user", content: `Here is the current code:\n${currentCode}\n\nUpdate it based on this request: ${prompt}` }] : [{ role: "user", content: prompt }])
+                ];
+
+                const payload = {
+                    model: settings.model,
+                    messages: messages,
+                    temperature: 0.7
+                };
+
+                // FETCH
+                const response = await fetch(settings.apiUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${settings.apiKey}`,
+                        "HTTP-Referer": window.location.href, // OpenRouter req
+                        "X-Title": "AI Website Builder"       // OpenRouter req
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                // ANTI-CRASH LOGIC
+                const rawText = await response.text();
+
+                if (!response.ok) {
+                    throw new Error(`API Error: ${rawText}`);
+                }
+
+                let data;
+                try {
+                    data = JSON.parse(rawText);
+                } catch (e) {
+                    throw new Error("Failed to parse JSON response: " + rawText.substring(0, 100) + "...");
+                }
+
+                if (!data.choices || !data.choices[0] || !data.choices[0].message) {
+                    throw new Error("Invalid API response format");
+                }
+
+                // Extraction
+                let content = data.choices[0].message.content;
+                
+                // Clean markdown if present (fallback)
+                content = content.replace(/^```html/i, '').replace(/```$/i, '').trim();
+
+                // Update Logic
+                updateCurrentProjectCode(content);
+
+            } catch (error) {
+                alert(error.message);
+                console.error(error);
+            } finally {
+                loadingOverlay.classList.add('hidden');
+                sendBtn.disabled = false;
+            }
+        }
+
+        // Event Listeners
+        sendBtn.addEventListener('click', handleSend);
+        textarea.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+            }
+        });
+        btnNewProject.addEventListener('click', createNewProject);
+
+        // Start
+        init();
+
+    </script>
+</body>
+</html>
