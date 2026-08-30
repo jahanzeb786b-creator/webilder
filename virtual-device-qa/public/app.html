@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Virtual Device QA Console</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div id="login" class="login-shell">
+    <form id="login-form" class="card login-card" autocomplete="on">
+        <h1 class="login-title">Virtual Device QA</h1>
+        <p class="login-sub">Cross-device browser testing console</p>
+        <label class="field">
+            <span>Username</span>
+            <input id="login-username" name="username" type="text" autocomplete="username" required>
+        </label>
+        <label class="field">
+            <span>Password</span>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+        <p id="login-error" class="error-text" hidden></p>
+    </form>
+</div>
+
+<div id="app" hidden>
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-dot"></span>
+            <span>Virtual Device QA</span>
+        </div>
+        <div class="topbar-right">
+            <span id="conn" class="pill pill-muted">connecting…</span>
+            <span id="whoami" class="who"></span>
+            <button id="logout" class="btn btn-ghost" type="button">Sign out</button>
+        </div>
+    </header>
+
+    <main class="layout">
+        <section class="stats" id="stats"></section>
+
+        <section class="card">
+            <div class="card-head">
+                <h2>Target URL</h2>
+                <span class="hint" id="allowlist-hint"></span>
+            </div>
+            <form id="target-form" class="target-row">
+                <input id="target-url" type="url" placeholder="https://staging.example.com/page-under-test" spellcheck="false">
+                <button class="btn" type="submit" data-admin>Save</button>
+                <button class="btn btn-primary" type="button" id="launch" data-admin>Launch to fleet</button>
+            </form>
+            <p id="target-error" class="error-text" hidden></p>
+            <p class="note">
+                Navigation is restricted to the allowlisted domains above. Add a domain only if you own it or are
+                authorised to test it.
+            </p>
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <h2>Fleet</h2>
+                <div class="actions">
+                    <button class="btn btn-ghost" type="button" data-fleet="start" data-admin>Start all</button>
+                    <button class="btn btn-ghost" type="button" data-fleet="restart" data-admin>Restart all</button>
+                    <button class="btn btn-ghost" type="button" data-fleet="stop" data-admin>Stop all</button>
+                </div>
+            </div>
+            <form id="create-form" class="create-row">
+                <label class="field">
+                    <span>Device profile</span>
+                    <select id="create-profile"></select>
+                </label>
+                <label class="field field-sm">
+                    <span>Count</span>
+                    <input id="create-count" type="number" min="1" value="1">
+                </label>
+                <label class="field field-sm">
+                    <span>Locale</span>
+                    <input id="create-locale" type="text" value="en-US">
+                </label>
+                <label class="field field-sm">
+                    <span>Timezone</span>
+                    <input id="create-timezone" type="text" value="UTC">
+                </label>
+                <button class="btn btn-primary" type="submit" data-admin>Add devices</button>
+            </form>
+            <p id="create-error" class="error-text" hidden></p>
+            <div id="devices" class="device-grid"></div>
+            <p id="devices-empty" class="empty" hidden>No virtual devices yet — add one above.</p>
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <h2>Activity log</h2>
+                <button class="btn btn-ghost" type="button" id="clear-log-view">Clear view</button>
+            </div>
+            <div id="logs" class="logs"></div>
+        </section>
+    </main>
+</div>
+
+<script src="/app.js" type="module"></script>
+</body>
+</html>

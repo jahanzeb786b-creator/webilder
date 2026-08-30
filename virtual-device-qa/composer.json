@@ -1,0 +1,34 @@
+{
+    "name": "jahanzeb/virtual-device-qa",
+    "description": "Admin-controlled cross-device QA platform: launch allowlisted URLs across isolated virtual browser sessions",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.1",
+        "ext-json": "*",
+        "ext-pdo": "*",
+        "ext-pdo_sqlite": "*",
+        "php-webdriver/webdriver": "^1.15",
+        "vlucas/phpdotenv": "^5.6"
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.64",
+        "phpstan/phpstan": "^1.12"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "scripts": {
+        "migrate": "@php bin/migrate.php",
+        "serve": "@php -S 0.0.0.0:8080 -t public public/router.php",
+        "worker": "@php bin/worker.php",
+        "lint": "php-cs-fixer fix --dry-run --diff",
+        "format": "php-cs-fixer fix",
+        "analyse": "phpstan analyse"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
