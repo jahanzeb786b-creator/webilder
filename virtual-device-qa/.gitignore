@@ -1,0 +1,4 @@
+/vendor/
+/storage/
+/.env
+.php-cs-fixer.cache
